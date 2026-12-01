@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Для Лизы ❤️</title>
+<style>
+  /* --- Базовые настройки --- */
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #020000; /* Глубокий черный */
+    color: #ff2a2a;
+    font-family: 'Courier New', Courier, monospace;
+    height: 100vh;
+    width: 100vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+
+  /* --- Фон "Матрица" --- */
+  #matrix-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    opacity: 0.12; /* Чуть прозрачнее, чтобы не мешать сердцу */
+    pointer-events: none;
+  }
+
+  /* --- Контейнер контента --- */
+  .content-layer {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    justify-content: center;
+  }
+
+  /* --- Сердце (БЕЗ РАМКИ) --- */
+  .heart-wrapper {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 1vh;
+    opacity: 0;
+    transition: opacity 1s ease;
+    /* Убираем лишние отступы, чтобы сердце было максимально большим */
+    padding: 0; 
+  }
+
+  pre#heart-canvas {
+    /* 
+       Ключевой момент для размера:
+       На мобильных делаем шрифт крупнее относительно ширины экрана (3.5vw).
+       На ПК ограничиваем макс. размером (14px), чтобы не было гигантским.
+    */
+    font-size: clamp(8px, 3.5vw, 14px); 
+    line-height: 1.0; /* Максимально плотные строки для высоты */
+    white-space: pre;
+    text-shadow: 0 0 6px #ff0000, 0 0 12px rgba(255, 0, 0, 0.5); /* Более мощное свечение */
+    margin: 0;
+    letter-spacing: 0px;
+    text-align: left;
+    font-weight: bold; /* Жирный шрифт делает сердце массивнее */
+  }
+
+  /* --- Подпись --- */
+  .signature {
+    font-size: clamp(16px, 5vw, 24px);
+    margin-top: 2vh;
+    opacity: 0;
+    transform: translateY(20px);
+    transition: all 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    text-shadow: 0 0 10px #ff0000;
+    font-weight: bold;
+    z-index: 20;
+  }
+
+  /* --- Кнопка --- */
+  .start-btn {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    
+    padding: 18px 36px;
+    background: rgba(0,0,0,0.9);
+    border: 2px solid #ff3333;
+    color: #ff3333;
+    font-family: inherit;
+    font-size: clamp(18px, 5vw, 22px);
+    cursor: pointer;
+    border-radius: 50px;
+    box-shadow: 0 0 20px rgba(255, 51, 51, 0.3);
+    transition: all 0.3s ease;
+    outline: none;
+    z-index: 100;
+    animation: pulse-btn 2s infinite;
+    backdrop-filter: blur(5px);
+  }
+
+  .start-btn:active {
+    transform: translate(-50%, -50%) scale(0.95);
+  }
+
+  @keyframes pulse-btn {
+    0% { box-shadow: 0 0 0 0 rgba(255, 51, 51, 0.6); border-color: #ff3333; }
+    70% { box-shadow: 0 0 0 20px rgba(255, 51, 51, 0); border-color: #ff6666; }
+    100% { box-shadow: 0 0 0 0 rgba(255, 51, 51, 0); border-color: #ff3333; }
+  }
+
+  /* Утилитарные классы */
+  .visible { opacity: 1 !important; transform: translateY(0) !important; }
+  .hidden { display: none !important; }
+
+  /* Частицы при клике */
+  .sparkle {
+    position: absolute;
+    pointer-events: none;
+    color: #ff5555;
+    font-size: 24px;
+    animation: floatUp 1.2s forwards;
+    z-index: 50;
+    text-shadow: 0 0 5px red;
+  }
+
+  @keyframes floatUp {
+    0% { transform: translateY(0) scale(0.5) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(-80px) scale(1.5) rotate(20deg); opacity: 0; }
+  }
+
+</style>
+</head>
+<body>
+
+  <!-- Фоновая анимация -->
+  <canvas id="matrix-bg"></canvas>
+
+  <div class="content-layer">
+    <!-- Область сердца (рамка удалена) -->
+    <div class="heart-wrapper" id="heartWrapper">
+      <pre id="heart-canvas"></pre>
+    </div>
+
+    <!-- Подпись -->
+    <div class="signature" id="signature">
+      💕 Для моей любимой Лизы 💕
+    </div>
+  </div>
+
+  <!-- Кнопка -->
+  <button class="start-btn" id="startBtn" onclick="startMagic()">
+    ✨ Нажми, чтобы увидеть ✨
+  </button>
+
+<script>
+  // --- 1. Логика Матрицы на фоне ---
+  const canvas = document.getElementById('matrix-bg');
+  const ctx = canvas.getContext('2d');
+
+  let width, height;
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const chars = "I LOVE YOU ЛИЗА 01";
+  const fontSize = 16;
+  const columns = Math.floor(width / fontSize);
+  const drops = Array(columns).fill(1);
+
+  function drawMatrix() {
+    ctx.fillStyle = 'rgba(2, 0, 0, 0.05)';
+    ctx.fillRect(0, 0, width, height);
+    
+    ctx.fillStyle = '#aa0000'; // Темно-красный для фона
+    ctx.font = fontSize + 'px monospace';
+
+    for(let i = 0; i < drops.length; i++) {
+      const text = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+      
+      if(drops[i] * fontSize > height && Math.random() > 0.975) {
+        drops[i] = 0;
+      }
+      drops[i]++;
+    }
+  }
+  setInterval(drawMatrix, 50);
+
+
+  // --- 2. Логика Сердца ---
+  
+  // Список фраз (транслит для гарантии ровной сетки на всех устройствах)
+  const phrases = [
+    "I love you", "Je t'aime", "Te amo", "Ich liebe dich", "Ti amo", 
+    "Eu te amo", "Ya lyublyu tebya", "Minä rakastan sinua", "Jag älskar dig", 
+    "Ik hou van jou", "Kocham cię", "Miluji tě", "Szeretlek", "Seni seviyorum", 
+    "Te iubesc", "Volim te", "Ma armastan sind", "Es milu tevi", 
+    "Aš tave myliu", "Ngiyakuthanda", "Mo a go rata", "Mpenya", 
+    "Dilberê min", "Men seni sevaman", "Men seni süyemin", "Bi chamd khairtai", 
+    "Saya sayang awak", "Au domoni iko", "Aloha wale no", "Mi ta lobi yu", 
+    "Amore mio", "T'estimo", "Gurema", "Kanekane", "Zikun baxayaa", 
+    "Ana behibak", "Sarangeyo", "Me ka aloha", "Mwen renmen ou", 
+    "Eu t'amo", "Jeg elsker deg", "Eg elska thig", "Rwy'n dy garu di", 
+    "Is brea liom tu", "Ljubim te", "Tave myliu amzinai", "Ya tebe kohayu", 
+    "Lyublyu tebe", "Suyemen", "Sevgi", "Min sine yarata", 
+    "Mi sya lubimo", "Lyubov moya", "Dusha moya", 
+    "Serdce moe", "Svet ochey moikh", "Radost moya", "Zvezda moya", 
+    "Solnce moe", "Nezhnost moya", "Laska moya", "Mechta moya", 
+    "Vselennaya moya", "Beskonechnost moya"
+  ];
+
+  const fullText = phrases.join(" ");
+  let charIndex = 0;
+
+  // УВЕЛИЧЕННАЯ СЕТКА
+  // Было 38x24, стало 54x32. Это сделает сердце примерно на 40% больше.
+  const W = 54; 
+  const H = 32; 
+
+  // Функция проверки попадания в сердце
+  function isInsideHeart(x, y) {
+    let nx = (x / W) * 2 - 1;
+    let ny = -(y / H) * 2 + 1;
+    
+    // Вытягиваем сердце по вертикали (1.25 для более элегантной формы при большом размере)
+    ny = ny * 1.25; 
+
+    let eq = Math.pow(nx*nx + ny*ny - 1, 3) - (nx*nx * Math.pow(ny, 3));
+    return eq <= 0;
+  }
+
+  function startMagic() {
+    const btn = document.getElementById('startBtn');
+    const wrapper = document.getElementById('heartWrapper');
+    const canvasHeart = document.getElementById('heart-canvas');
+    const signature = document.getElementById('signature');
+
+    btn.classList.add('hidden');
+    wrapper.classList.add('visible');
+
+    let currentRow = 0;
+    
+    // Немного ускорил отрисовку (40мс), так как строк стало больше
+    const drawInterval = setInterval(() => {
+      if (currentRow >= H) {
+        clearInterval(drawInterval);
+        setTimeout(() => signature.classList.add('visible'), 500);
+        return;
+      }
+
+      let lineStr = "";
+      for (let x = 0; x < W; x++) {
+        if (isInsideHeart(x, currentRow)) {
+          let char = fullText[charIndex % fullText.length];
+          lineStr += char;
+          charIndex++;
+        } else {
+          lineStr += " ";
+        }
+      }
+
+      canvasHeart.textContent += lineStr + "\n";
+      currentRow++;
+    }, 40); 
+  }
+
+  // --- 3. Интерактив: Искорки при клике/тапе ---
+  document.addEventListener('click', (e) => {
+    // Создаем 5 сердечек в месте клика
+    for(let i=0; i<5; i++) {
+      createSparkle(e.clientX, e.clientY);
+    }
+  });
+
+  function createSparkle(x, y) {
+    const el = document.createElement('div');
+    el.className = 'sparkle';
+    el.innerText = ['❤', '✨', '💖', '🌹', '💋'][Math.floor(Math.random()*5)];
+    
+    const offsetX = (Math.random() - 0.5) * 60;
+    const offsetY = (Math.random() - 0.5) * 60;
+    
+    el.style.left = (x + offsetX) + 'px';
+    el.style.top = (y + offsetY) + 'px';
+    
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1200);
+  }
+
+</script>
+
+</body>
+</html>
